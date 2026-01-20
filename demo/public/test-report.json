@@ -1,0 +1,280 @@
+{
+  "summary": {
+    "totalTests": 340,
+    "passedTests": 340,
+    "failedTests": 0,
+    "testSuites": 7,
+    "duration": "687ms",
+    "timestamp": "2026-01-17T02:20:00Z"
+  },
+  "coverage": {
+    "statements": { "percentage": 99.74, "covered": 3117, "total": 3125 },
+    "branches": { "percentage": 97.78, "covered": 442, "total": 452 },
+    "functions": { "percentage": 100, "covered": 59, "total": 59 },
+    "lines": { "percentage": 99.74, "covered": 3117, "total": 3125 }
+  },
+  "files": [
+    {
+      "name": "client.ts",
+      "statements": 100,
+      "branches": 98.03,
+      "functions": 100,
+      "lines": 100,
+      "tests": 34,
+      "uncovered": ["237"],
+      "categories": ["API Client", "Error Handling", "HTTP Requests"]
+    },
+    {
+      "name": "renderer.ts",
+      "statements": 100,
+      "branches": 99.42,
+      "functions": 100,
+      "lines": 100,
+      "tests": 129,
+      "uncovered": ["229"],
+      "categories": ["JSX Rendering", "Security", "Validation"]
+    },
+    {
+      "name": "schema.ts",
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100,
+      "tests": 37,
+      "categories": ["Tool Definitions", "Schema Validation"]
+    },
+    {
+      "name": "styleGenerator.ts",
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
+      "lines": 100,
+      "tests": 44,
+      "categories": ["Token Resolution", "Namespace Management", "Presets"]
+    },
+    {
+      "name": "tailwindRuntime.ts",
+      "statements": 99.37,
+      "branches": 100,
+      "functions": 100,
+      "lines": 99.37,
+      "tests": 15,
+      "uncovered": ["155"],
+      "categories": ["Tailwind CDN", "Runtime Loading"]
+    },
+    {
+      "name": "streaming.ts",
+      "statements": 99.13,
+      "branches": 91.52,
+      "functions": 100,
+      "lines": 99.13,
+      "tests": 29,
+      "uncovered": ["253-255"],
+      "categories": ["JSONL Parsing", "Patch Operations", "Stream Handling"]
+    },
+    {
+      "name": "server/index.ts",
+      "statements": 99.41,
+      "branches": 97.39,
+      "functions": 100,
+      "lines": 99.41,
+      "tests": 52,
+      "uncovered": ["344-346", "426"],
+      "categories": ["UI Generator", "Streaming API", "Claude Integration", "Express Middleware"]
+    }
+  ],
+  "securityTests": {
+    "total": 45,
+    "categories": [
+      {
+        "name": "Blocked Props",
+        "tests": 6,
+        "items": [
+          "dangerouslySetInnerHTML",
+          "innerHTML",
+          "outerHTML",
+          "__proto__",
+          "constructor",
+          "prototype"
+        ]
+      },
+      {
+        "name": "Dangerous URL Protocols",
+        "tests": 20,
+        "items": [
+          "javascript: URLs",
+          "vbscript: URLs",
+          "data: URLs",
+          "Case insensitive detection",
+          "Whitespace handling",
+          "Safe protocol allowlist"
+        ]
+      },
+      {
+        "name": "Inline Event Handlers",
+        "tests": 10,
+        "items": [
+          "onload",
+          "onerror",
+          "onclick",
+          "onmouseover",
+          "onfocus",
+          "onsubmit",
+          "onchange",
+          "onkeydown"
+        ]
+      },
+      {
+        "name": "SVG Security",
+        "tests": 5,
+        "items": [
+          "foreignObject tag",
+          "script tag",
+          "Dangerous xlink:href"
+        ]
+      },
+      {
+        "name": "Validation",
+        "tests": 4,
+        "items": [
+          "Handler registration",
+          "Tag whitelist",
+          "Props validation"
+        ]
+      }
+    ]
+  },
+  "testSuites": [
+    {
+      "file": "renderer.test.ts",
+      "tests": 129,
+      "groups": [
+        { "name": "renderJSX - basic rendering", "tests": 14 },
+        { "name": "renderJSX - null/undefined handling", "tests": 4 },
+        { "name": "renderJSX - tag whitelist", "tests": 4 },
+        { "name": "renderJSX - props handling", "tests": 2 },
+        { "name": "renderJSX - handlers binding", "tests": 3 },
+        { "name": "renderJSX - className validation", "tests": 5 },
+        { "name": "renderJSX - style tokens", "tests": 3 },
+        { "name": "renderJSX - error handling", "tests": 2 },
+        { "name": "Security - blocked props", "tests": 6 },
+        { "name": "Security - dangerous URL protocols", "tests": 20 },
+        { "name": "Security - inline event handlers", "tests": 10 },
+        { "name": "Security - SVG security", "tests": 5 },
+        { "name": "validateElement - basic validation", "tests": 8 },
+        { "name": "validateElement - security validation", "tests": 4 },
+        { "name": "validateElement - handler warnings", "tests": 3 },
+        { "name": "createElement", "tests": 3 },
+        { "name": "mergeClassNames", "tests": 3 },
+        { "name": "isJSXElement", "tests": 7 },
+        { "name": "cloneElement", "tests": 15 },
+        { "name": "traverseJSX", "tests": 7 }
+      ]
+    },
+    {
+      "file": "styleGenerator.test.ts",
+      "tests": 44,
+      "groups": [
+        { "name": "resolveTokens", "tests": 9 },
+        { "name": "resolveTokensWithVariants", "tests": 9 },
+        { "name": "createStyleNamespace", "tests": 3 },
+        { "name": "addToken", "tests": 6 },
+        { "name": "mergeNamespaces", "tests": 6 },
+        { "name": "Built-in Presets", "tests": 8 },
+        { "name": "Constants", "tests": 3 }
+      ]
+    },
+    {
+      "file": "client.test.ts",
+      "tests": 34,
+      "groups": [
+        { "name": "UIClientError", "tests": 5 },
+        { "name": "createUIClient - client creation", "tests": 3 },
+        { "name": "createUIClient - generate", "tests": 6 },
+        { "name": "createUIClient - generateWithStyles", "tests": 2 },
+        { "name": "createUIClient - generateStyle", "tests": 2 },
+        { "name": "createUIClient - health", "tests": 1 },
+        { "name": "createUIClient - error handling", "tests": 12 },
+        { "name": "createUIClient - headers", "tests": 1 },
+        { "name": "Default Client", "tests": 2 }
+      ]
+    },
+    {
+      "file": "schema.test.ts",
+      "tests": 37,
+      "groups": [
+        { "name": "Tool Definitions - generateUITool", "tests": 7 },
+        { "name": "Tool Definitions - generateUIVariantsTool", "tests": 4 },
+        { "name": "Tool Definitions - modifyUITool", "tests": 3 },
+        { "name": "getTools", "tests": 7 },
+        { "name": "getTool", "tests": 6 },
+        { "name": "createCustomTool", "tests": 8 },
+        { "name": "Schema Structure", "tests": 2 }
+      ]
+    },
+    {
+      "file": "tailwindRuntime.test.ts",
+      "tests": 15,
+      "groups": [
+        { "name": "isTailwindLoaded", "tests": 2 },
+        { "name": "isTailwindReady", "tests": 1 },
+        { "name": "ensureTailwind", "tests": 8 },
+        { "name": "useTailwind", "tests": 3 },
+        { "name": "Module auto-initialization", "tests": 1 }
+      ]
+    },
+    {
+      "file": "streaming.test.ts",
+      "tests": 29,
+      "groups": [
+        { "name": "parseJSONLLine", "tests": 10 },
+        { "name": "parsePatch alias", "tests": 1 },
+        { "name": "createJSONLReader", "tests": 5 },
+        { "name": "streamUI - basic streaming", "tests": 3 },
+        { "name": "streamUI - error handling", "tests": 4 },
+        { "name": "streamUI - patch operations", "tests": 6 }
+      ]
+    },
+    {
+      "file": "server/index.test.ts",
+      "tests": 52,
+      "groups": [
+        { "name": "createUIGenerator - factory", "tests": 4 },
+        { "name": "generateUI - basic generation", "tests": 6 },
+        { "name": "generateUI - system prompt", "tests": 7 },
+        { "name": "generateUI - error handling", "tests": 7 },
+        { "name": "generateUI - response parsing", "tests": 4 },
+        { "name": "streamUI - basic streaming", "tests": 4 },
+        { "name": "streamUI - error handling", "tests": 3 },
+        { "name": "streamUI - inputJson handling", "tests": 3 },
+        { "name": "streamUIWithCallback", "tests": 6 },
+        { "name": "generateStyle", "tests": 5 },
+        { "name": "Express Handlers", "tests": 5 },
+        { "name": "Edge Cases", "tests": 4 }
+      ]
+    }
+  ],
+  "newFeatures": {
+    "streaming": {
+      "description": "JSONL-based streaming for progressive UI rendering",
+      "components": [
+        "Server-side streaming API with ReadableStream",
+        "Client-side streaming with useUIStream hook",
+        "Patch operations: init, set, append, remove, done, error"
+      ],
+      "tests": 81
+    },
+    "serverModule": {
+      "description": "Node.js server-side APIs for AI-powered UI generation",
+      "components": [
+        "createUIGenerator factory function",
+        "generateUI (non-streaming)",
+        "streamUI (JSONL streaming)",
+        "streamUIWithCallback",
+        "generateStyle",
+        "Express middleware helpers"
+      ],
+      "tests": 52
+    }
+  }
+}
