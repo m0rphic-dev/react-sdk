@@ -416,6 +416,7 @@ export function renderJSX(
     styleTokens,
     defaultNamespace,
     enableTailwindRuntime = true,
+    resolveComponentRef,
   } = options;
 
   // Auto-load Tailwind CDN for dynamic classes (browser only)
@@ -440,6 +441,26 @@ export function renderJSX(
       if (SVG_DANGEROUS_TAGS.has(lowerTag)) {
         console.warn(`[jsx-render] Blocked dangerous SVG tag "${el.tag}" for security reasons`);
         return null;
+      }
+
+      // Handle ComponentRef - resolve and render referenced component
+      if (el.tag === 'ComponentRef') {
+        const componentId = el.props?.componentId as string | undefined;
+        if (!componentId) {
+          console.warn('[jsx-render] ComponentRef missing componentId prop');
+          return null;
+        }
+        if (!resolveComponentRef) {
+          console.warn('[jsx-render] ComponentRef used but no resolveComponentRef provided');
+          return null;
+        }
+        const resolvedElement = resolveComponentRef(componentId);
+        if (!resolvedElement) {
+          console.warn(`[jsx-render] ComponentRef could not resolve component: ${componentId}`);
+          return null;
+        }
+        // Recursively render the resolved component
+        return render(resolvedElement, key);
       }
 
       if (components[el.tag]) {
@@ -608,6 +629,7 @@ export function renderJSXEditable(
     enableTailwindRuntime = true,
     onTextChange,
     onPlaceholderRequest,
+    resolveComponentRef,
   } = options;
 
   // Auto-load Tailwind CDN for dynamic classes (browser only)
@@ -757,6 +779,26 @@ export function renderJSXEditable(
       if (SVG_DANGEROUS_TAGS.has(lowerTag)) {
         console.warn(`[jsx-render] Blocked dangerous SVG tag "${el.tag}" for security reasons`);
         return null;
+      }
+
+      // Handle ComponentRef - resolve and render referenced component
+      if (el.tag === 'ComponentRef') {
+        const componentId = el.props?.componentId as string | undefined;
+        if (!componentId) {
+          console.warn('[jsx-render] ComponentRef missing componentId prop');
+          return null;
+        }
+        if (!resolveComponentRef) {
+          console.warn('[jsx-render] ComponentRef used but no resolveComponentRef provided');
+          return null;
+        }
+        const resolvedElement = resolveComponentRef(componentId);
+        if (!resolvedElement) {
+          console.warn(`[jsx-render] ComponentRef could not resolve component: ${componentId}`);
+          return null;
+        }
+        // Recursively render the resolved component with the same path
+        return render(resolvedElement, currentPath, key);
       }
 
       if (components[el.tag]) {

@@ -107,6 +107,22 @@ export interface RenderOptions {
 
   /** Error handler for rendering failures */
   onError?: (error: Error, element: JSXElement) => React.ReactNode;
+
+  /**
+   * Resolver for ComponentRef tags - allows referencing other components by ID.
+   * When a JSXElement has tag="ComponentRef" and props.componentId,
+   * this function is called to resolve the referenced component's JSXElement.
+   *
+   * @example
+   * ```typescript
+   * renderJSX(element, {
+   *   resolveComponentRef: (componentId) => {
+   *     return componentCache.get(componentId)?.jsxElement || null;
+   *   }
+   * });
+   * ```
+   */
+  resolveComponentRef?: (componentId: string) => JSXElement | null;
 }
 
 // ============================================================================
