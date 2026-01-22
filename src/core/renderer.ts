@@ -1002,6 +1002,96 @@ export function updateTextAtPath(
   return cloned;
 }
 
+/**
+ * Adds or updates a handler on the parent element of a text node
+ * @param element - The root JSXElement
+ * @param textPath - The path to the text node (e.g., ['children', 0, 'children'])
+ * @param handlerName - The handler event name (e.g., 'onClick', 'onSubmit')
+ * @param handlerRef - The handler reference name (e.g., 'handlePurchase')
+ * @returns A new JSXElement with the handler added to the parent
+ */
+export function addHandlerToParent(
+  element: JSXElement,
+  textPath: (string | number)[],
+  handlerName: string,
+  handlerRef: string
+): JSXElement {
+  // Find the parent element path (the element containing this text)
+  // Text path is like ['children', 0, 'children', 1]
+  // We need to find the nearest element (object with 'tag' property)
+
+  const cloned = cloneElement(element);
+
+  // Navigate up to find parent element
+  // The path to parent element is everything before the last 'children' segment
+  let parentPath: (string | number)[] = [];
+  for (let i = textPath.length - 1; i >= 0; i--) {
+    if (textPath[i] === 'children') {
+      parentPath = textPath.slice(0, i);
+      break;
+    }
+  }
+
+  // Navigate to parent element
+  let parent: unknown = cloned;
+  for (const key of parentPath) {
+    if (parent === null || parent === undefined) {
+      return element;
+    }
+    if (typeof parent === 'object') {
+      parent = (parent as Record<string | number, unknown>)[key];
+    }
+  }
+
+  // Add handler to parent element
+  if (parent && typeof parent === 'object' && 'tag' in parent) {
+    const parentEl = parent as JSXElement;
+    parentEl.handlers = {
+      ...parentEl.handlers,
+      [handlerName]: handlerRef,
+    };
+  }
+
+  return cloned;
+}
+
+/**
+ * Gets the handler from the parent element of a text node
+ */
+export function getHandlerFromParent(
+  element: JSXElement,
+  textPath: (string | number)[],
+  handlerName: string
+): string | undefined {
+  // Find parent element path
+  let parentPath: (string | number)[] = [];
+  for (let i = textPath.length - 1; i >= 0; i--) {
+    if (textPath[i] === 'children') {
+      parentPath = textPath.slice(0, i);
+      break;
+    }
+  }
+
+  // Navigate to parent element
+  let parent: unknown = element;
+  for (const key of parentPath) {
+    if (parent === null || parent === undefined) {
+      return undefined;
+    }
+    if (typeof parent === 'object') {
+      parent = (parent as Record<string | number, unknown>)[key];
+    }
+  }
+
+  // Get handler from parent element
+  if (parent && typeof parent === 'object' && 'tag' in parent) {
+    const parentEl = parent as JSXElement;
+    return parentEl.handlers?.[handlerName];
+  }
+
+  return undefined;
+}
+
 // ============================================================================
 // Utilities
 // ============================================================================

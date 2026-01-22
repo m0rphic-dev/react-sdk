@@ -43,6 +43,8 @@ export {
   traverseJSX,
   findTextNodes,
   updateTextAtPath,
+  addHandlerToParent,
+  getHandlerFromParent,
 } from './core/renderer';
 
 export type { TextNodeInfo, EditableRenderOptions } from './core/renderer';
