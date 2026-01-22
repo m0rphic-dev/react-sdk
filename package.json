@@ -1,6 +1,6 @@
 {
   "name": "@m0rphic/jsx-render",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Dynamic JSX rendering with Tailwind CSS - render AI-generated UI safely",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
