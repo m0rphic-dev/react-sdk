@@ -1,6 +1,6 @@
 {
   "name": "@m0rphic/jsx-render",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Dynamic JSX rendering with Tailwind CSS - render AI-generated UI safely",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
@@ -38,7 +38,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/m0rphic/jsx-render"
+    "url": "https://github.com/m0rphic-dev/react-sdk",
+    "directory": "jsx-render"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
