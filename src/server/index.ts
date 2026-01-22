@@ -104,14 +104,26 @@ export interface GenerateUIResult {
 }
 
 /**
+ * Metadata returned with UI generation
+ */
+export interface UIMetadata {
+  suggestedName?: string;
+  description?: string;
+  accessibility?: string[];
+  responsiveness?: string[];
+  /** Map of text content to suggested placeholder variable names */
+  placeholders?: Record<string, string>;
+}
+
+/**
  * JSONL Patch operation types
  */
 export type PatchOp =
-  | { op: 'init'; value: JSXElement }
+  | { op: 'init'; value: JSXElement; metadata?: UIMetadata }
   | { op: 'set'; path: string; value: unknown }
   | { op: 'append'; path: string; value: unknown }
   | { op: 'remove'; path: string }
-  | { op: 'done'; usage?: { inputTokens: number; outputTokens: number } }
+  | { op: 'done'; usage?: { inputTokens: number; outputTokens: number }; metadata?: UIMetadata }
   | { op: 'error'; message: string };
 
 /**
@@ -264,6 +276,19 @@ SCOPE MATCHING:
 - If the user asks for a PAGE or DASHBOARD, generate a complete page layout
 - Match the complexity of your output to what the user actually requested
 - Do NOT add extra sections, navigation, or containers unless specifically asked
+
+METADATA REQUIREMENTS:
+- ALWAYS include a suggestedName in metadata - this is REQUIRED
+- The suggestedName should be a concise PascalCase name describing the component
+- Examples: "LoginForm", "PricingCard", "HeroSection", "NavigationMenu", "UserProfileCard"
+- Keep names descriptive but short (2-4 words max)
+
+PLACEHOLDER MAPPING (for dynamic data binding):
+- Include a "placeholders" object in metadata mapping text content to variable names
+- For each significant text element, suggest a camelCase variable name
+- Focus on text that users would likely want to make dynamic: titles, prices, descriptions, button labels
+- Example: { "Professional Plan": "planName", "$99/month": "price", "Get Started": "ctaText" }
+- Skip purely structural text (like bullet points, icons) that wouldn't be dynamic
 
 Generate a visually appealing UI that matches the user's requested scope.`;
 
@@ -590,14 +615,21 @@ export function createUIGenerator(config: UIGeneratorConfig = {}): UIGenerator {
             // Parse the complete response
             const toolUse = finalMessage.content.find((block) => block.type === 'tool_use');
             let parseError: Error | null = null;
+            let metadata: UIMetadata | undefined;
 
             if (toolUse && toolUse.type === 'tool_use') {
-              const input = toolUse.input as { ui?: unknown };
+              const input = toolUse.input as { ui?: unknown; metadata?: UIMetadata };
+
+              // Extract metadata if present
+              if (input?.metadata) {
+                metadata = input.metadata;
+              }
+
               if (input?.ui) {
                 try {
                   const ui = parseUIResponse(input.ui);
-                  // Send complete UI
-                  controller.enqueue(encoder.encode(patchToJSONL({ op: 'init', value: ui })));
+                  // Send complete UI with metadata
+                  controller.enqueue(encoder.encode(patchToJSONL({ op: 'init', value: ui, metadata })));
                 } catch (err) {
                   // Store error but continue to send done with partial info
                   parseError = err instanceof Error ? err : new Error('Parse error');
@@ -610,7 +642,7 @@ export function createUIGenerator(config: UIGeneratorConfig = {}): UIGenerator {
                         .replace(/,\s*}/g, '}')  // Remove trailing commas before }
                         .replace(/,\s*]/g, ']'); // Remove trailing commas before ]
                       const ui = JSON.parse(fixed);
-                      controller.enqueue(encoder.encode(patchToJSONL({ op: 'init', value: ui })));
+                      controller.enqueue(encoder.encode(patchToJSONL({ op: 'init', value: ui, metadata })));
                       parseError = null; // Fixed successfully
                     } catch {
                       // Could not fix, will report error
@@ -620,7 +652,7 @@ export function createUIGenerator(config: UIGeneratorConfig = {}): UIGenerator {
               }
             }
 
-            // Send done with usage info (even if parse had issues)
+            // Send done with usage info and metadata (even if parse had issues)
             controller.enqueue(
               encoder.encode(
                 patchToJSONL({
@@ -629,6 +661,7 @@ export function createUIGenerator(config: UIGeneratorConfig = {}): UIGenerator {
                     inputTokens: finalMessage.usage.input_tokens,
                     outputTokens: finalMessage.usage.output_tokens,
                   },
+                  metadata,
                 })
               )
             );

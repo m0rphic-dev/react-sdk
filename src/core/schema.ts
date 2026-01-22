@@ -160,8 +160,12 @@ safely converted to React elements by the application.`,
       },
       metadata: {
         type: 'object',
-        description: 'Optional metadata about the generated UI',
+        description: 'Metadata about the generated UI (REQUIRED)',
         properties: {
+          suggestedName: {
+            type: 'string',
+            description: 'A concise, descriptive name for this component (e.g., "LoginForm", "PricingCard", "UserAvatar"). Use PascalCase, 2-4 words max.',
+          },
           description: {
             type: 'string',
             description: 'Brief description of the generated UI',
@@ -176,7 +180,13 @@ safely converted to React elements by the application.`,
             items: { type: 'string' },
             description: 'Responsive breakpoints considered',
           },
+          placeholders: {
+            type: 'object',
+            description: 'Map of text content to suggested placeholder variable names. For each significant text in the UI, provide a camelCase variable name. Example: { "Professional Plan": "planName", "$99/month": "price", "Get Started": "ctaText" }',
+            additionalProperties: { type: 'string' },
+          },
         },
+        required: ['suggestedName'],
       },
     },
     required: ['ui'],

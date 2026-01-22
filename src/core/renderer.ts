@@ -566,6 +566,442 @@ export function renderJSX(
   return render(element);
 }
 
+/**
+ * Options for editable JSX rendering
+ */
+export interface EditableRenderOptions extends RenderOptionsWithTokens {
+  /** Callback when text content is edited */
+  onTextChange?: (path: (string | number)[], newText: string) => void;
+  /** Callback when user requests to insert a placeholder */
+  onPlaceholderRequest?: (path: (string | number)[], currentText: string, rect: DOMRect) => void;
+}
+
+/**
+ * Renders a structured JSX element to a React element with editable text nodes
+ * Text nodes are wrapped in contentEditable spans for WYSIWYG editing
+ */
+export function renderJSXEditable(
+  element: JSXElement | null | undefined,
+  options: EditableRenderOptions = {}
+): React.ReactNode {
+  // SDK defensive check: Handle undefined/null input gracefully
+  if (!element) {
+    console.warn('[jsx-render] renderJSXEditable called with null/undefined element');
+    return null;
+  }
+
+  // SDK defensive check: Validate element has required 'tag' property
+  if (!element.tag || typeof element.tag !== 'string') {
+    console.warn('[jsx-render] renderJSXEditable called with invalid element (missing or invalid tag):', element);
+    return null;
+  }
+
+  const {
+    handlers = {},
+    components = {},
+    validateClasses = true,
+    additionalTags = [],
+    classValidator,
+    onError,
+    styleTokens,
+    defaultNamespace,
+    enableTailwindRuntime = true,
+    onTextChange,
+    onPlaceholderRequest,
+  } = options;
+
+  // Auto-load Tailwind CDN for dynamic classes (browser only)
+  if (enableTailwindRuntime && typeof window !== 'undefined') {
+    ensureTailwind();
+  }
+
+  // Build allowed tags set
+  const allowedTags = new Set([
+    ...DEFAULT_ALLOWED_TAGS,
+    ...additionalTags,
+    ...Object.keys(components),
+  ]);
+
+  function renderEditableText(
+    text: string,
+    path: (string | number)[],
+    key?: string | number
+  ): React.ReactNode {
+    const handleBlur = (e: React.FocusEvent<HTMLSpanElement>) => {
+      const newText = e.currentTarget.textContent || '';
+      if (newText !== text && onTextChange) {
+        onTextChange(path, newText);
+      }
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLSpanElement>) => {
+      // Prevent newlines in single-line text editing
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.currentTarget.blur();
+      }
+      // Allow Escape to cancel editing
+      if (e.key === 'Escape') {
+        e.currentTarget.textContent = text;
+        e.currentTarget.blur();
+      }
+    };
+
+    const handlePlaceholderClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (onPlaceholderRequest) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        // Hide button immediately when clicked
+        e.currentTarget.style.opacity = '0';
+        onPlaceholderRequest(path, text, rect);
+      }
+    };
+
+    // Wrapper to hold both text and placeholder button
+    return React.createElement('span', {
+      key,
+      className: 'jsx-editable-wrapper',
+      style: {
+        position: 'relative',
+        display: 'inline',
+      },
+    }, [
+      // Editable text span with contrast background for white text visibility
+      React.createElement('span', {
+        key: 'text',
+        contentEditable: true,
+        suppressContentEditableWarning: true,
+        onBlur: handleBlur,
+        onKeyDown: handleKeyDown,
+        'data-text-path': JSON.stringify(path),
+        style: {
+          outline: 'none',
+          cursor: 'text',
+          borderRadius: '2px',
+          transition: 'all 0.15s ease',
+          // Checkerboard pattern background to show white/light text
+          backgroundImage: 'linear-gradient(45deg, #f0f0f0 25%, transparent 25%), linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0f0f0 75%), linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)',
+          backgroundSize: '8px 8px',
+          backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0px',
+          padding: '1px 2px',
+          margin: '-1px -2px',
+        },
+        onFocus: (e: React.FocusEvent<HTMLSpanElement>) => {
+          e.currentTarget.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.5)';
+          e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)';
+          // Show sibling placeholder button
+          const btn = e.currentTarget.nextElementSibling as HTMLElement;
+          if (btn) btn.style.opacity = '1';
+        },
+        onBlurCapture: (e: React.FocusEvent<HTMLSpanElement>) => {
+          e.currentTarget.style.boxShadow = 'none';
+          // Restore checkerboard background
+          e.currentTarget.style.backgroundImage = 'linear-gradient(45deg, #f0f0f0 25%, transparent 25%), linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0f0f0 75%), linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)';
+          e.currentTarget.style.background = '';
+          // Hide sibling placeholder button after a short delay (allow click)
+          setTimeout(() => {
+            const btn = e.currentTarget.nextElementSibling as HTMLElement;
+            if (btn) btn.style.opacity = '0';
+          }, 200);
+        },
+      }, text),
+      // Placeholder insertion button - blue background for better visibility
+      onPlaceholderRequest && React.createElement('button', {
+        key: 'placeholder-btn',
+        type: 'button',
+        onClick: handlePlaceholderClick,
+        title: 'Insert placeholder',
+        style: {
+          position: 'absolute',
+          left: '100%',
+          top: '50%',
+          transform: 'translateY(-50%)',
+          marginLeft: '6px',
+          width: '22px',
+          height: '22px',
+          borderRadius: '4px',
+          border: 'none',
+          background: '#3b82f6',
+          color: '#ffffff',
+          fontSize: '13px',
+          fontWeight: 'bold',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: '0',
+          transition: 'all 0.15s ease',
+          zIndex: 10,
+          boxShadow: '0 2px 4px rgba(59, 130, 246, 0.3)',
+        },
+        onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => {
+          e.currentTarget.style.background = '#2563eb';
+          e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
+        },
+        onMouseLeave: (e: React.MouseEvent<HTMLButtonElement>) => {
+          e.currentTarget.style.background = '#3b82f6';
+          e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+        },
+      }, '$'),
+    ]);
+  }
+
+  function render(el: JSXElement, currentPath: (string | number)[], key?: string | number): React.ReactNode {
+    try {
+      // Determine the tag/component
+      let Tag: string | React.ComponentType<Record<string, unknown>>;
+      const lowerTag = el.tag.toLowerCase();
+
+      // Block dangerous SVG elements that can execute code
+      if (SVG_DANGEROUS_TAGS.has(lowerTag)) {
+        console.warn(`[jsx-render] Blocked dangerous SVG tag "${el.tag}" for security reasons`);
+        return null;
+      }
+
+      if (components[el.tag]) {
+        Tag = components[el.tag];
+      } else if (allowedTags.has(el.tag)) {
+        Tag = el.tag;
+      } else {
+        console.warn(`[jsx-render] Unknown tag "${el.tag}", skipping element`);
+        return null;
+      }
+
+      // Build props object
+      const props: Record<string, unknown> = {};
+
+      // Add key if provided
+      if (key !== undefined) {
+        props.key = key;
+      }
+      if (el.key !== undefined) {
+        props.key = el.key;
+      }
+
+      // Add className (with token resolution if style tokens are provided)
+      const resolvedClassName = resolveAndSanitizeClassName(
+        el.className,
+        validateClasses,
+        styleTokens,
+        defaultNamespace,
+        classValidator
+      );
+      if (resolvedClassName) {
+        props.className = resolvedClassName;
+      }
+
+      // Add other props (with security filtering)
+      if (el.props) {
+        for (const [propName, value] of Object.entries(el.props)) {
+          const lowerPropName = propName.toLowerCase();
+
+          // Skip blocked props
+          if (BLOCKED_PROPS.has(propName)) {
+            console.warn(`[jsx-render] Blocked prop "${propName}" for security reasons`);
+            continue;
+          }
+
+          // Block inline event handlers (e.g., onload="alert(1)")
+          if (INLINE_EVENT_HANDLERS.has(lowerPropName)) {
+            console.warn(`[jsx-render] Blocked inline event handler "${propName}" - use handlers system instead`);
+            continue;
+          }
+
+          // Sanitize URL props to prevent javascript:/data: XSS
+          if (URL_PROPS.has(lowerPropName) || SVG_URL_ATTRIBUTES.has(lowerPropName)) {
+            if (!isSafeUrl(value)) {
+              console.warn(`[jsx-render] Blocked dangerous URL in "${propName}": ${String(value).slice(0, 50)}...`);
+              continue;
+            }
+          }
+
+          // Handle prop name conversion
+          const reactPropName = SPECIAL_PROPS[lowerPropName] || propName;
+          props[reactPropName] = value;
+        }
+      }
+
+      // Bind event handlers
+      if (el.handlers) {
+        for (const [eventName, handlerName] of Object.entries(el.handlers)) {
+          if (handlerName && handlers[handlerName]) {
+            props[eventName] = handlers[handlerName];
+          }
+        }
+      }
+
+      // Render children with editable text
+      const children = renderEditableChildren(el.children, currentPath);
+
+      return React.createElement(Tag, props, children);
+    } catch (error) {
+      console.error(`[jsx-render] Error rendering element:`, error);
+      if (onError && error instanceof Error) {
+        return onError(error, el);
+      }
+      return null;
+    }
+  }
+
+  function renderEditableChildren(
+    children: JSXChildren,
+    parentPath: (string | number)[]
+  ): React.ReactNode {
+    if (children === null || children === undefined) {
+      return null;
+    }
+
+    if (typeof children === 'string') {
+      return renderEditableText(children, [...parentPath, 'children']);
+    }
+
+    if (typeof children === 'number') {
+      return renderEditableText(String(children), [...parentPath, 'children']);
+    }
+
+    if (typeof children === 'boolean') {
+      return null;
+    }
+
+    if (Array.isArray(children)) {
+      return children.map((child, index) => {
+        if (child === null || child === undefined || typeof child === 'boolean') {
+          return null;
+        }
+        if (typeof child === 'string') {
+          return renderEditableText(child, [...parentPath, 'children', index], index);
+        }
+        if (typeof child === 'number') {
+          return renderEditableText(String(child), [...parentPath, 'children', index], index);
+        }
+        if ('tag' in child) {
+          return render(child, [...parentPath, 'children', index], child.key ?? index);
+        }
+        return renderEditableChildren(child, [...parentPath, 'children', index]);
+      });
+    }
+
+    if ('tag' in children) {
+      return render(children, [...parentPath, 'children']);
+    }
+
+    return null;
+  }
+
+  return render(element, []);
+}
+
+// ============================================================================
+// Text Path Utilities (for WYSIWYG editing)
+// ============================================================================
+
+/**
+ * Represents a text node with its path in the JSX tree
+ */
+export interface TextNodeInfo {
+  /** Path to reach this text node (e.g., ['children', 0, 'children', 'Hello']) */
+  path: (string | number)[];
+  /** The actual text content */
+  text: string;
+}
+
+/**
+ * Finds all text nodes in a JSX element tree and returns their paths
+ */
+export function findTextNodes(element: JSXElement): TextNodeInfo[] {
+  const textNodes: TextNodeInfo[] = [];
+
+  function traverse(el: JSXElement, currentPath: (string | number)[]): void {
+    if (el.children === null || el.children === undefined) {
+      return;
+    }
+
+    if (typeof el.children === 'string') {
+      textNodes.push({
+        path: [...currentPath, 'children'],
+        text: el.children,
+      });
+      return;
+    }
+
+    if (typeof el.children === 'number') {
+      textNodes.push({
+        path: [...currentPath, 'children'],
+        text: String(el.children),
+      });
+      return;
+    }
+
+    if (typeof el.children === 'boolean') {
+      return;
+    }
+
+    if (Array.isArray(el.children)) {
+      el.children.forEach((child, index) => {
+        if (typeof child === 'string') {
+          textNodes.push({
+            path: [...currentPath, 'children', index],
+            text: child,
+          });
+        } else if (typeof child === 'number') {
+          textNodes.push({
+            path: [...currentPath, 'children', index],
+            text: String(child),
+          });
+        } else if (isJSXElement(child)) {
+          traverse(child, [...currentPath, 'children', index]);
+        }
+      });
+      return;
+    }
+
+    if (isJSXElement(el.children)) {
+      traverse(el.children, [...currentPath, 'children']);
+    }
+  }
+
+  traverse(element, []);
+  return textNodes;
+}
+
+/**
+ * Updates text at a specific path in a JSX element tree
+ * Returns a new tree with the updated text (immutable operation)
+ */
+export function updateTextAtPath(
+  element: JSXElement,
+  path: (string | number)[],
+  newText: string
+): JSXElement {
+  if (path.length === 0) {
+    return element;
+  }
+
+  // Clone the element to avoid mutation
+  const cloned = cloneElement(element);
+
+  // Navigate to the parent and update the text
+  let current: unknown = cloned;
+  const pathToParent = path.slice(0, -1);
+  const lastKey = path[path.length - 1];
+
+  for (const key of pathToParent) {
+    if (current === null || current === undefined) {
+      return element; // Path doesn't exist
+    }
+    if (typeof current === 'object') {
+      current = (current as Record<string | number, unknown>)[key];
+    }
+  }
+
+  if (current !== null && current !== undefined && typeof current === 'object') {
+    (current as Record<string | number, unknown>)[lastKey] = newText;
+  }
+
+  return cloned;
+}
+
 // ============================================================================
 // Utilities
 // ============================================================================

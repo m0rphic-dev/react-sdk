@@ -34,13 +34,18 @@ export type {
 // Renderer
 export {
   renderJSX,
+  renderJSXEditable,
   validateElement,
   createElement,
   mergeClassNames,
   isJSXElement,
   cloneElement,
   traverseJSX,
+  findTextNodes,
+  updateTextAtPath,
 } from './core/renderer';
+
+export type { TextNodeInfo, EditableRenderOptions } from './core/renderer';
 
 // Schema (Claude Tool definitions for backend use)
 export {
