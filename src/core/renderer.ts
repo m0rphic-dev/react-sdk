@@ -245,6 +245,50 @@ function sanitizeClassName(
 }
 
 /**
+ * Converts a CSS style string to a React style object
+ * e.g., "margin: 10px; padding: 5px" → { margin: '10px', padding: '5px' }
+ */
+function parseStyleString(styleString: string): React.CSSProperties {
+  const style: Record<string, string> = {};
+
+  // Split by semicolons, handling edge cases
+  const declarations = styleString.split(';').filter(Boolean);
+
+  for (const declaration of declarations) {
+    const colonIndex = declaration.indexOf(':');
+    if (colonIndex === -1) continue;
+
+    const property = declaration.slice(0, colonIndex).trim();
+    const value = declaration.slice(colonIndex + 1).trim();
+
+    if (!property || !value) continue;
+
+    // Convert kebab-case to camelCase (e.g., "margin-top" → "marginTop")
+    const camelProperty = property.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+    style[camelProperty] = value;
+  }
+
+  return style as React.CSSProperties;
+}
+
+/**
+ * Normalizes style prop - converts string to object if needed
+ */
+function normalizeStyleProp(style: unknown): React.CSSProperties | undefined {
+  if (!style) return undefined;
+
+  if (typeof style === 'string') {
+    return parseStyleString(style);
+  }
+
+  if (typeof style === 'object' && style !== null) {
+    return style as React.CSSProperties;
+  }
+
+  return undefined;
+}
+
+/**
  * Resolves token references and sanitizes class names
  */
 function resolveAndSanitizeClassName(
@@ -521,6 +565,15 @@ export function renderJSX(
             }
           }
 
+          // Handle style prop - convert string to object if needed
+          if (lowerPropName === 'style') {
+            const normalizedStyle = normalizeStyleProp(value);
+            if (normalizedStyle) {
+              props.style = normalizedStyle;
+            }
+            continue;
+          }
+
           // Handle prop name conversion
           const reactPropName = SPECIAL_PROPS[lowerPropName] || propName;
           props[reactPropName] = value;
@@ -717,14 +770,18 @@ export function renderJSXEditable(
           if (btn) btn.style.opacity = '1';
         },
         onBlurCapture: (e: React.FocusEvent<HTMLSpanElement>) => {
-          e.currentTarget.style.boxShadow = 'none';
+          const target = e.currentTarget;
+          target.style.boxShadow = 'none';
           // Restore checkerboard background
-          e.currentTarget.style.backgroundImage = 'linear-gradient(45deg, #f0f0f0 25%, transparent 25%), linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0f0f0 75%), linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)';
-          e.currentTarget.style.background = '';
+          target.style.backgroundImage = 'linear-gradient(45deg, #f0f0f0 25%, transparent 25%), linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0f0f0 75%), linear-gradient(-45deg, transparent 75%, #f0f0f0 75%)';
+          target.style.background = '';
           // Hide sibling placeholder button after a short delay (allow click)
           setTimeout(() => {
-            const btn = e.currentTarget.nextElementSibling as HTMLElement;
-            if (btn) btn.style.opacity = '0';
+            // Check if element is still in DOM before accessing sibling
+            if (target && target.isConnected) {
+              const btn = target.nextElementSibling as HTMLElement;
+              if (btn) btn.style.opacity = '0';
+            }
           }, 200);
         },
       }, text),
@@ -856,6 +913,15 @@ export function renderJSXEditable(
               console.warn(`[jsx-render] Blocked dangerous URL in "${propName}": ${String(value).slice(0, 50)}...`);
               continue;
             }
+          }
+
+          // Handle style prop - convert string to object if needed
+          if (lowerPropName === 'style') {
+            const normalizedStyle = normalizeStyleProp(value);
+            if (normalizedStyle) {
+              props.style = normalizedStyle;
+            }
+            continue;
           }
 
           // Handle prop name conversion
