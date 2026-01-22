@@ -49,19 +49,6 @@ export {
 
 export type { TextNodeInfo, EditableRenderOptions } from './core/renderer';
 
-// Schema (Claude Tool definitions for backend use)
-export {
-  generateUITool,
-  generateUIVariantsTool,
-  modifyUITool,
-  getTools,
-  getTool,
-  createCustomTool,
-} from './core/schema';
-
-export type { ClaudeTool } from './core/schema';
-
-
 // Style Generator
 export {
   // Token resolution
@@ -93,19 +80,3 @@ export {
 
 export type { TailwindConfig } from './core/tailwindRuntime';
 
-// API Client (for communicating with UI generation backends)
-export {
-  createUIClient,
-  configureDefaultClient,
-  getDefaultClient,
-  UIClientError,
-} from './core/client';
-
-export type {
-  UIClient,
-  UIClientConfig,
-  GenerateUIOptions,
-  GenerateUIResult,
-  GenerateStyleOptions,
-  GenerateStyleResult,
-} from './core/client';
